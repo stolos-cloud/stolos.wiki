@@ -8,8 +8,8 @@ Le CLI a comme objectif de faire une initialization «de base» dans un environm
 
 ## Prérequis
 
-- 1x Machine «Control Plane»
-- 3x Machines «Worker»
+- 1x Machine «Control Plane» (minimum)
+- 3x Machines «Worker» (minimum)
 - L'ordinateur qui éxecute **le CLI doit être sur le même réseau que vos machines.**
 - Le réseau qui heberge vos machines doit avoir un serveur DHCP de présent.
 - Le réseau qui heberge vos machines doit avoir un accès Internet.
