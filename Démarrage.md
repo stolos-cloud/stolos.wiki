@@ -16,12 +16,12 @@ Le CLI a comme objectif de faire une initialization «de base» dans un environm
 
 ## Installation
 
-1. Téléchargez l'utilitaire dans les ¸«Releases» pour votre plateforme: `TBD`
+1. Téléchargez l'utilitaire dans les «Releases» pour votre plateforme: `TBD`
 2. Rendre executable et executer le binaire "talos-bootstrap"
 3. Entrez les informations de base dans l'étape 1 du Formulaire
 4. Le CLI va générer un image .iso (ou .img.xz pour les plateformes ARM)
 5. Démarrez le noeud «Control Plane» en premier avec l'image, et ensuite les «Workers»
-4. Le CLI vous guiderais dans le reste du processus
+6. Le CLI vous guiderais dans le reste du processus
 
 ## Validation
 
