@@ -4,7 +4,7 @@ Afin de simplifier le processus de création du Cluster Kubernetes (on-premise),
 
 ### Hors de portée:
 
-Le CLI a comme objectif de faire une initialization «de base» dans un environment standard. Les configuration avancées de réseau (ex.: routage public basé sur l'IP source), de disque (ex.: RAID), de machine (ex.: SecureBoot), du noyeau linux (ex.: Pilotes) ne sont pas pris en charge et doivent être entrepris par l'utilisateur. De même, il est toujours possible d'installer Talos linux manuellement et déployer le portail par après.
+Le CLI a comme objectif de faire une initialization «de base» dans un environment standard. Les configurations avancées de réseau (ex.: routage public basé sur l'IP source), de disque (ex.: RAID), de machine (ex.: SecureBoot), du noyeau Linux (ex.: Pilotes) ne sont pas pris en charge et doivent être entrepris par l'utilisateur. De même, il est toujours possible d'installer Talos linux manuellement et déployer le portail par après.
 
 ## Prérequis
 
