@@ -1,4 +1,4 @@
-# Plateforme (nom à venir) — Wiki
+# Plateforme Stolos — Wiki
 
 Vue d’ensemble de la plateforme
 
