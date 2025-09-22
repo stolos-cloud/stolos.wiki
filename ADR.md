@@ -20,7 +20,9 @@ Tracer les décisions qui engagent la plateforme.
 ## ADR-00X: Nouvelle décision
 
 **Contexte**:
+
 **Options envisagées**:
+
 **Décision**:
 
 ---
