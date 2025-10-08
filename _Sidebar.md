@@ -1,5 +1,5 @@
 **Navigation**
-- [[Home]]
+- [[Accueil]]
 - [[Démarrage]]
 - [[Architecture & systèmes]]
 - [[Déployer (Développeurs)]]
