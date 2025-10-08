@@ -3,7 +3,7 @@
 - [[Démarrage]]
 - [[Architecture & systèmes]]
 - [[Déployer (Développeurs)]]
-- [[Exploiter (Opérateurs)]]
+- [[Administrer (Opérateurs)]]
 - [[Observabilité]]
 - [[Sécurité & données]]
 - [[ADR]]
