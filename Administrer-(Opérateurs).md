@@ -1,5 +1,3 @@
-# Administrer (Opérateurs)
-
 pourquoi
 
 quoi
