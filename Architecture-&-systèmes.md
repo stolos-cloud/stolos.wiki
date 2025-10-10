@@ -38,9 +38,10 @@ Pour ce faire, cet outil utilise une technique similaire à ce que la plateforme
    * 4.4 Le CLI créé une application ArgoCD qui configure le répertoire précédemment créé comme source de vérité
    * 4.5 ArgoCD déploie les applications Kubernetes suivant les déploiements configurés dans le répertoire git (incluant la plateforme Stolos)
 
-Le diagramme suivant montre l'organisation en packages du système:
+**Le diagramme suivant montre l'organisation en packages du système:**
 
-<img width="3448" height="3964" alt="image" src="https://github.com/user-attachments/assets/7c3ec774-4365-4ef0-9622-9effdb1e8e1a" />
+<img width="842" height="971" alt="image" src="https://github.com/user-attachments/assets/349eabbc-99e0-4b47-9517-35b5497bb782" />
+
 
 
 ## Gestion de l’infrastructure
