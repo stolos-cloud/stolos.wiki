@@ -40,7 +40,7 @@ Tracer les décisions qui engagent la plateforme.
 
 ---
 
-## ADR-003: Gestion du templating
+## ADR-004: Gestion du templating
 
 **Contexte**: Lorsque nous déployons la base de la plateforme, nous avons besoin d'effectuer des opérations de templating pour configurer certaines choses comme les addresses IP, le répertoire utilisé, le nom de domaine etc. 
 
