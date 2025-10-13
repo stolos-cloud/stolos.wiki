@@ -81,7 +81,7 @@ Le fichier `common.yml` généré contient les paramètres saisis par l’utilis
 Ces valeurs seront ensuite utilisées pour alimenter les déploiements d’applications et la configuration réseau du cluster.
 
 **Diagramme de séquence – Création du dépôt GitOps et publication de la configuration commune :** 
-![diagrammes-c4-C4-Bootstrap-GItHubRepoCreation drawio](https://github.com/user-attachments/assets/890cbfee-97c0-4df3-89f7-bc7cbb613035)
+![diagrammes-c4-C4-Bootstrap-GItHubRepoCreation](https://github.com/user-attachments/assets/b3b50909-4d8f-49eb-9f5a-4886d0604c45)
 
 ---
 
