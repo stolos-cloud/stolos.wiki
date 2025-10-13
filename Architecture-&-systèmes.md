@@ -162,8 +162,9 @@ Pour compiler le bootstrap CLI avec les identifiants :
 ```bash
 CGO_ENABLED=0 go build -ldflags='-extldflags="-static" -X github.com/stolos-cloud/stolos/bootstrap/pkg/gcp.GCPClientId=<votre-client-id> -X github.com/stolos-cloud/stolos/bootstrap/pkg/gcp.GCPClientSecret=<votre-client-secret>' -o out/bootstrap ./cmd/bootstrap
 ```
-**Diagramme de séquence – Création du compte de service GCP :** 
-<diagram here>
+**Diagramme de séquence – Création du compte de service GCP :**
+![diagrammes-c4-C4-Bootstrap-GCPServiceAccountCreation drawio](https://github.com/user-attachments/assets/b76d5e8e-ce78-44fe-b7e6-121f3fbc1c85)
+
 
 ---
 
