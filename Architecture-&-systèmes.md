@@ -186,10 +186,7 @@ Le bootstrap crée d’abord le namespace `stolos-system`, puis y déploie plusi
   * talosconfig : le fichier de configuration client permettant au CLI Talos (talosctl) d’interagir avec les nœuds et le control plane.
 
 Ces secrets et configurations sont ensuite consommés par le **backend**, déployé dans le même namespace.
-Au démarrage, celui-ci charge ces informations d’environnement, todo...
-
-**Diagramme de séquence – Création et consommation des secrets Kubernetes :**
-<diagram here>
+Au démarrage, celui-ci charge ces informations d'environnement et initialise les différents services nécessaires à la plateforme. L'initialisation complète du backend est documentée dans la section [Initialisation du backend (Portail opérateur)](#portail-opérateur).
 
 
 ## Gestion de l’infrastructure
@@ -203,6 +200,178 @@ Au démarrage, celui-ci charge ces informations d’environnement, todo...
 
 ## Portail opérateur
 
+### Initialisation du backend
+
+Le backend est déployé dans le namespace `stolos-system` et s'initialise en chargeant les secrets créés par le bootstrap. Le deployment k8s-manifests/stolos/resources/backend/deployment.yml injecte les variables d'environnement depuis `stolos-system-config` via `envFrom`. Les fichiers de configuration Talos sont montés comme volume dans le pod.
+
+Le processus d'initialisation suit ces étapes :
+
+1. Chargement de la configuration depuis les variables d'environnement (cluster name, GitHub App credentials, GitOps repo, GCP credentials, Talos event sink config)
+2. Initialisation de la connexion PostgreSQL et exécution des migrations
+3. Découverte du cluster : vérification ou création de l'enregistrement cluster dans la base de données
+4. Initialisation des providers via le ProviderManager
+5. Démarrage du Talos Event Sink pour l'auto-enregistrement des noeuds on-prem
+6. Démarrage du serveur HTTP avec les routes API
+
+#### Initialisation des providers
+
+Le ProviderManager initialise d'abord GitOps, puis les providers cloud configurés.
+
+Pour GitOps, le service charge la configuration du répertoire (owner, name, branch, working directory) et la persiste dans la base de données. Les valeurs par défaut sont branch `main`, working directory `terraform`, et username `Stolos Bot`.
+
+Pour GCP, si les credentials sont présents, le service valide le service account JSON et crée un client GCP. Il crée ensuite un bucket GCS pour stocker l'état Terraform partagé et charge les ressources disponibles (zones et types de machines) via l'API Compute. La configuration est persistée dans la base de données.
+
+L'initialisation de l'infrastructure GCP se fait de manière asynchrone dans une goroutine séparée. Le processus télécharge les images Talos (amd64 et arm64) depuis factory.talos.dev, les upload vers GCS, et les enregistre comme images VM GCP. Ensuite, le service génère les fichiers Terraform pour créer un VPC et un subnet, initialise Terraform avec le backend GCS, et applique la configuration. Les fichiers Terraform sont committés vers le dépôt GitOps. Le service publie également un module Terraform `node` qui sera utilisé pour provisionner les VMs. Le statut `infrastructure_status` dans la base de données est mis à jour (`initializing`, `ready`, ou `failed`).
+
+#### Talos Event Sink
+
+Le Talos Event Sink démarre un serveur gRPC qui écoute sur le hostname et port configurés. Lorsqu'un noeud on-prem démarre avec l'ISO personnalisé contenant la configuration du event sink, il envoie automatiquement ses informations au backend. Le service vérifie si le noeud existe déjà dans la base de données. Si ce n'est pas le cas, il crée un enregistrement avec le statut `pending` et le provider `onprem`.
+
+#### Diagramme de séquence
+
+```mermaid
+sequenceDiagram
+    participant K8s as Kubernetes
+    participant Backend as Backend
+    participant Config as Config
+    participant DB as PostgreSQL
+    participant Discovery as Discovery Service
+    participant PM as Provider Manager
+    participant GitOps as GitOps Service
+    participant GCP as GCP Service
+    participant Talos as Talos Service
+    participant GCPCloud as GCP API
+    participant GitHub as GitHub API
+    participant TF as Terraform
+    participant EventSink as Event Sink
+
+    K8s->>Backend: Démarrage pod + injection env vars<br/>(stolos-system-config)
+    K8s->>Backend: Montage volume config Talos
+
+    Backend->>Config: config.Load()
+    Config-->>Backend: Configuration chargée
+
+    Backend->>DB: database.Initialize()
+    DB-->>Backend: Connexion établie
+
+    Backend->>Discovery: InitializeCluster()
+
+    alt Cluster existe
+        Discovery->>DB: Query models.Cluster
+        DB-->>Discovery: Trouvé
+    else Nouveau cluster
+        Discovery->>DB: Create models.Cluster
+        DB-->>Discovery: Créé
+    end
+
+    Discovery-->>Backend: Cluster initialisé
+
+    Backend->>PM: InitializeProviders()
+
+    PM->>GitOps: InitializeGitOps()
+
+    alt GitOps en DB
+        GitOps->>DB: Query models.GitOpsConfig
+        DB-->>GitOps: Trouvé
+    else GitOps depuis env
+        GitOps->>DB: Create/Save models.GitOpsConfig<br/>(repo owner/name, branch, workdir)
+        DB-->>GitOps: Sauvegardé
+    end
+
+    GitOps-->>PM: GitOps prêt
+
+    PM->>GCP: InitializeGCP()
+
+    alt GCP en DB
+        GCP->>DB: Query models.GCPConfig
+        DB-->>GCP: Trouvé
+    else GCP depuis env
+        GCP->>GCPCloud: Validation credentials
+        GCPCloud-->>GCP: Valide
+
+        GCP->>GCPCloud: CreateTerraformBucket()
+        GCPCloud-->>GCP: Bucket créé
+
+        GCP->>DB: Create/Save models.GCPConfig<br/>(project, region, bucket, SA JSON)
+        DB-->>GCP: Sauvegardé
+    end
+
+    GCP->>GCPCloud: List zones
+    GCPCloud-->>GCP: Zones
+
+    GCP->>GCPCloud: List machine types
+    GCPCloud-->>GCP: Types de machines
+
+    GCP->>Config: Cache GCPResources
+
+    GCP-->>PM: GCP prêt
+
+    PM->>DB: Update models.GCPConfig<br/>infrastructure_status=initializing
+
+    par Initialisation infrastructure (async)
+        PM->>Talos: EnsureTalosGCPImages()
+
+        loop Pour chaque arch (amd64, arm64)
+            Talos->>Talos: Téléchargement factory.talos.dev
+            Talos->>GCPCloud: Upload vers GCS
+            GCPCloud-->>Talos: Uploadé
+            Talos->>GCPCloud: Enregistrement VM image
+            GCPCloud-->>Talos: Enregistré
+        end
+
+        Talos->>DB: Update models.GCPConfig<br/>(talos_image_amd64/arm64)
+        Talos-->>PM: Images prêtes
+
+        PM->>PM: Render infrastructure.tf.tmpl
+        PM->>TF: terraform init (backend=gcs)
+        TF-->>PM: Initialisé
+
+        PM->>TF: terraform plan
+        TF-->>PM: Changements détectés
+
+        PM->>TF: terraform apply
+        TF->>GCPCloud: Create VPC
+        GCPCloud-->>TF: Créé
+        TF->>GCPCloud: Create Subnet
+        GCPCloud-->>TF: Créé
+        TF-->>PM: Apply complété
+
+        PM->>GitHub: Commit fichiers TF infrastructure
+        GitHub-->>PM: Committé
+
+        PM->>PM: Render templates module node
+        PM->>GitHub: Commit module node
+        GitHub-->>PM: Committé
+
+        PM->>DB: Update models.GCPConfig<br/>infrastructure_status=ready
+    end
+
+    PM-->>Backend: Providers initialisés
+
+    Backend->>Talos: StartEventSink()
+
+    opt Event sink configuré
+        Talos->>EventSink: Démarrage serveur gRPC
+
+        Note over EventSink: Noeuds on-prem boot avec ISO personnalisé
+
+        EventSink->>EventSink: Réception événement noeud (IP)
+        EventSink->>DB: Vérification models.Node existe
+
+        alt Noeud non enregistré
+            EventSink->>DB: Create models.Node<br/>(status=pending, provider=onprem)
+            DB-->>EventSink: Enregistré
+        else Noeud existe
+            EventSink->>EventSink: Skip
+        end
+    end
+
+    Talos-->>Backend: Event sink démarré
+
+    Backend->>Backend: Initialisation handlers + routes
+    Backend->>Backend: Démarrage serveur HTTP (:8080)
+
+    Note over Backend: Backend opérationnel
+```
 
 ## Portail développeur
-
