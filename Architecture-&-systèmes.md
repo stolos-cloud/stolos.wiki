@@ -48,11 +48,11 @@ Pour ce faire, cet outil utilise une technique similaire à ce que la plateforme
 
 Le diagramme principal illustre l’ensemble du processus d’initialisation du système à travers le bootstrap CLI, depuis la configuration initiale par l’utilisateur jusqu’au déploiement du backend.
 Afin de mieux comprendre les différentes étapes de cette orchestration, les sections suivantes détaillent chacune des sous-séquences clés impliquées dans le flux global :
-
-* [Création et installation de l’application GitHub](####création-et-installation-de-lapplication-github) : moment où l’utilisateur autorise le bootstrap à interagir avec GitHub afin de générer une application dédiée à l’automatisation GitOps.
-* [Création du dépôt GitOps et publication de la configuration commune](####creation-du-dépôt-gitops-et-publication-de-la-configuration-commune) : où les paramètres collectés sont versionnés dans un dépôt central (`common.yml`), base de la configuration ArgoCD et Terraform.
-* [Création du compte de service GCP via OAuth](####création-du-compte-de-service-gcp-via-oauth) : étape optionnelle servant à créer un compte de service qui serait utilisé par le backend pour l'approvisionnement sur GCP.
-* [Création et consommation des secrets Kubernetes](####création-et-consommation-des-secrets-kubernetes) : où toutes les informations d’identification et configurations sont injectées dans le cluster pour permettre au backend de démarrer et de synchroniser avec le cluster et ses noeuds existant, la configuration GitOps et la configuration GCP.
+ 
+* [Création et installation de l’application GitHub](#creation-et-installation-de-lapplication-github) : moment où l’utilisateur autorise le bootstrap à interagir avec GitHub afin de générer une application dédiée à l’automatisation GitOps.
+* [Création du dépôt GitOps et publication de la configuration commune](#creation-du-dépôt-gitops-et-publication-de-la-configuration-commune) : où les paramètres collectés sont versionnés dans un dépôt central (`common.yml`), base de la configuration ArgoCD et Terraform.
+* [Création du compte de service GCP via OAuth](#création-du-compte-de-service-gcp-via-oauth) : étape optionnelle servant à créer un compte de service qui serait utilisé par le backend pour l'approvisionnement sur GCP.
+* [Création et consommation des secrets Kubernetes](#création-et-consommation-des-secrets-kubernetes) : où toutes les informations d’identification et configurations sont injectées dans le cluster pour permettre au backend de démarrer et de synchroniser avec le cluster et ses noeuds existant, la configuration GitOps et la configuration GCP.
 
 ---
 
