@@ -68,7 +68,7 @@ C’est à cette étape que le bootstrap obtient les trois éléments essentiels
 Ces identifiants serviront plus tard à générer des tokens d’installation pour le backend, permettant à ce dernier de faire des commits dans le dépôt GitOps et de piloter la configuration ArgoCD en toute autonomie.
 
 **Diagramme de séquence – Création et installation de l’application GitHub :**
-![diagrammes-c4-C4-Bootstrap-GitHubAppCreation drawio](https://github.com/user-attachments/assets/c739905c-1397-4b1a-ac8d-00740d5407d9)
+![diagrammes-c4-Bootstrap-GitHubAppCreation](https://github.com/user-attachments/assets/4ddc3b3a-3129-40c6-8bc2-cb2c6411f60f)
 
 ---
 
@@ -81,7 +81,7 @@ Le fichier `common.yml` généré contient les paramètres saisis par l’utilis
 Ces valeurs seront ensuite utilisées pour alimenter les déploiements d’applications et la configuration réseau du cluster.
 
 **Diagramme de séquence – Création du dépôt GitOps et publication de la configuration commune :** 
-<diagram here>
+![diagrammes-c4-C4-Bootstrap-GItHubRepoCreation drawio](https://github.com/user-attachments/assets/890cbfee-97c0-4df3-89f7-bc7cbb613035)
 
 ---
 
