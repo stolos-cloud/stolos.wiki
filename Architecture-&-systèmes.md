@@ -42,6 +42,153 @@ Pour ce faire, cet outil utilise une technique similaire à ce que la plateforme
 
 <img width="842" height="971" alt="image" src="https://github.com/user-attachments/assets/349eabbc-99e0-4b47-9517-35b5497bb782" />
 
+---
+
+### Détail des principales sous-séquences du bootstrap
+
+Le diagramme principal illustre l’ensemble du processus d’initialisation du système à travers le bootstrap CLI, depuis la configuration initiale par l’utilisateur jusqu’au déploiement du backend.
+Afin de mieux comprendre les différentes étapes de cette orchestration, les sections suivantes détaillent chacune des sous-séquences clés impliquées dans le flux global :
+
+* [Création et installation de l’application GitHub](####création-et-installation-de-lapplication-github) : moment où l’utilisateur autorise le bootstrap à interagir avec GitHub afin de générer une application dédiée à l’automatisation GitOps.
+* [Création du dépôt GitOps et publication de la configuration commune](####creation-du-dépôt-gitops-et-publication-de-la-configuration-commune) : où les paramètres collectés sont versionnés dans un dépôt central (`common.yml`), base de la configuration ArgoCD et Terraform.
+* [Création du compte de service GCP via OAuth](####création-du-compte-de-service-gcp-via-oauth) : étape optionnelle servant à créer un compte de service qui serait utilisé par le backend pour l'approvisionnement sur GCP.
+* [Création et consommation des secrets Kubernetes](####création-et-consommation-des-secrets-kubernetes) : où toutes les informations d’identification et configurations sont injectées dans le cluster pour permettre au backend de démarrer et de synchroniser avec le cluster et ses noeuds existant, la configuration GitOps et la configuration GCP.
+
+---
+
+#### Création et installation de l’application GitHub
+
+L’objectif de cette première séquence est de permettre à l’utilisateur de créer une application GitHub dédiée à la plateforme, d’en télécharger la clé privée, puis d’accepter son installation dans l’organisation cible.
+C’est à cette étape que le bootstrap obtient les trois éléments essentiels pour la communication GitOps :
+
+* l’**App ID**,
+* l’**Installation ID**,
+* et la **clé privée (PEM)**.
+
+Ces identifiants serviront plus tard à générer des tokens d’installation pour le backend, permettant à ce dernier de faire des commits dans le dépôt GitOps et de piloter la configuration ArgoCD en toute autonomie.
+
+**Diagramme de séquence – Création et installation de l’application GitHub :**
+![diagrammes-c4-C4-Bootstrap-GitHubAppCreation drawio](https://github.com/user-attachments/assets/c739905c-1397-4b1a-ac8d-00740d5407d9)
+
+---
+
+#### Création du dépôt GitOps et publication de la configuration commune
+
+Une fois l’application GitHub créée et installée, le bootstrap passe à la configuration du dépôt GitOps.
+Cette étape consiste à créer automatiquement un dépôt au sein de l’organisation GitHub de l'utilisateur (seulement une organisation est supportée à ce moment-ci.), puis à y publier les fichiers de configuration nécessaires à la synchronisation ArgoCD et Terraform.
+
+Le fichier `common.yml` généré contient les paramètres saisis par l’utilisateur, notamment le **nom de domaine** et l’adresse IP du LoadBalancer utilisé par le cluster.
+Ces valeurs seront ensuite utilisées pour alimenter les déploiements d’applications et la configuration réseau du cluster.
+
+**Diagramme de séquence – Création du dépôt GitOps et publication de la configuration commune :** 
+<diagram here>
+
+---
+
+#### Création du compte de service GCP via OAuth
+
+Cette section décrit le processus de création automatisée d'un compte de service GCP pendant le bootstrap. Cette étape est **optionnelle** et n'intervient que si l'utilisateur souhaite activer le provisionnement d'infrastructure sur Google Cloud Platform.
+
+##### Prérequis (configuration unique)
+
+Avant que les utilisateurs puissent utiliser le bootstrap CLI pour créer des comptes de service GCP, une **configuration unique** doit être effectuée par les développeurs de la plateforme Stolos. Cette configuration implique la création d'une application OAuth 2.0 dans la console GCP.
+
+> **Note importante** : Cette section s'adresse aux développeurs qui compilent le bootstrap CLI. Les utilisateurs finaux du CLI n'ont **pas besoin** de suivre ces étapes, car les identifiants OAuth sont intégrés directement dans le binaire lors de la compilation.
+
+###### Étape 1 : Créer un projet GCP (si nécessaire)
+
+1. Accéder à la [Console Google Cloud](https://console.cloud.google.com/)
+2. Créer un nouveau projet ou sélectionner un projet existant
+3. Noter le **Project ID** du projet
+
+###### Étape 2 : Activer les APIs requises
+
+Activer les APIs suivantes dans le projet GCP :
+
+```bash
+gcloud services enable compute.googleapis.com
+gcloud services enable storage.googleapis.com
+gcloud services enable iam.googleapis.com
+gcloud services enable cloudresourcemanager.googleapis.com
+```
+
+Ou via la console :
+
+- Aller dans **API et services** > **Bibliothèque**
+- Rechercher et activer :
+  - Compute Engine API
+  - Cloud Storage API
+  - Identity and Access Management (IAM) API
+  - Cloud Resource Manager API
+
+###### Étape 3 : Créer l'écran de consentement OAuth 2.0
+
+1. Aller dans **API et services** > **Écran de consentement OAuth**
+2. Créer un profil de marque (External)
+   - Nom de l'application : <nom-de-votre-application> (e.g., Stolos Platform)
+   - Adresse e-mail pour l'assistance : votre e-mail
+   - Adresse e-mail du développeur : votre e-mail
+
+###### Étape 4 : Créer les identifiants OAuth 2.0
+
+1. Aller dans **API et services** > **Identifiants**
+2. Cliquer sur **Créer des identifiants** > **ID client OAuth**
+3. Sélectionner **Application Web**
+4. Définir le nom : `Stolos Bootstrap CLI`
+5. Ajouter les URI de redirection autorisés :
+   - `http://localhost:9999/oauth/gcp/callback`
+6. Cliquer sur **Créer**
+7. Noter le **Client ID** et le **Client Secret**
+
+###### Étape 5 : Ajouter des utilisateurs tests
+
+1. Aller dans **API et services** > **Identifiants**
+2. Sélectionner votre nouveau identifiant créer à l'étape 4.
+3. Aller à 'Audience'.
+4. Ajouter vos utilisateurs sous 'Utilisateurs tests'.
+
+###### Étape 6 : Intégrer les identifiants dans le binaire
+
+Les identifiants OAuth doivent être intégrés au moment de la compilation via les flags `ldflags` de Go. Le fichier `.goreleaser.yml` contient déjà cette configuration :
+
+```yaml
+ldflags:
+  - '-X github.com/stolos-cloud/stolos-bootstrap/pkg/gcp.GCPClientId={{ .Env.GCP_CLIENT_ID }}'
+  - '-X github.com/stolos-cloud/stolos-bootstrap/pkg/gcp.GCPClientSecret={{ .Env.GCP_CLIENT_SECRET }}'
+```
+
+Pour compiler le bootstrap CLI avec les identifiants :
+
+```bash
+CGO_ENABLED=0 go build -ldflags='-extldflags="-static" -X github.com/stolos-cloud/stolos/bootstrap/pkg/gcp.GCPClientId=<votre-client-id> -X github.com/stolos-cloud/stolos/bootstrap/pkg/gcp.GCPClientSecret=<votre-client-secret>' -o out/bootstrap ./cmd/bootstrap
+```
+**Diagramme de séquence – Création du compte de service GCP :** 
+<diagram here>
+
+---
+
+#### Création et consommation des secrets Kubernetes
+
+La dernière sous-séquence du bootstrap consiste à injecter dans le cluster Kubernetes toutes les informations et secrets collectés au cours des étapes précédentes.
+Le bootstrap crée d’abord le namespace `stolos-system`, puis y déploie plusieurs objets :
+
+* `secret/stolos-system-config` : 
+  * GitHub : l’App ID, l’Installation ID et la clé privée PEM de l'application Github et le propriétaire ainsi que le nom du répertoire créé.
+  * Platform : Le nom du cluster, le hostname (défini par une entrée de l'utilisateur dans nos formulaires) et port pour la configuration du serveur grpc dans le backend pour le event sink qui permet la découverte de noeud on prem.
+  * GCP : le project ID, la région, le courriel du compte de service ainsi que ces informations d'authentification au format JSON.
+* `secret/stolos-talos-config` : Ce secret regroupe l’ensemble des fichiers de configuration nécessaires à la gestion et à la réconciliation des noeuds Talos dans le cluster. Il est ensuite monté dans le volume du backend pour permettre la configuration de nouveau noeud.
+  * controlplane.yaml : la configuration d'un noeud de contrôle principal.
+  * init.yaml : le manifeste d’initialisation utilisé pour le premier noeud de contrôle afin de lancer le cluster Talos.
+  * worker.yaml : la configuration des noeuds workers.
+  * machines.json : un inventaire JSON listant tous les noeuds connus et leurs configurations.
+  * kubeconfig : le fichier d’accès Kubernetes généré par Talos, utilisé pour communiquer avec le cluster.
+  * talosconfig : le fichier de configuration client permettant au CLI Talos (talosctl) d’interagir avec les nœuds et le control plane.
+
+Ces secrets et configurations sont ensuite consommés par le **backend**, déployé dans le même namespace.
+Au démarrage, celui-ci charge ces informations d’environnement, todo...
+
+**Diagramme de séquence – Création et consommation des secrets Kubernetes :**
+<diagram here>
 
 
 ## Gestion de l’infrastructure
