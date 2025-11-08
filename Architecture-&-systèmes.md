@@ -173,7 +173,7 @@ CGO_ENABLED=0 go build -ldflags='-extldflags="-static" -X github.com/stolos-clou
 La dernière sous-séquence du bootstrap consiste à injecter dans le cluster Kubernetes toutes les informations et secrets collectés au cours des étapes précédentes.
 Le bootstrap crée d’abord le namespace `stolos-system`, puis y déploie plusieurs objets :
 
-* `secret/stolos-system-config` : 
+* `secret/stolos-system-config` :
   * GitHub : l’App ID, l’Installation ID et la clé privée PEM de l'application Github et le propriétaire ainsi que le nom du répertoire créé.
   * Platform : Le nom du cluster, le hostname (défini par une entrée de l'utilisateur dans nos formulaires) et port pour la configuration du serveur grpc dans le backend pour le event sink qui permet la découverte de noeud on prem.
   * GCP : le project ID, la région, le courriel du compte de service ainsi que ces informations d'authentification au format JSON.
