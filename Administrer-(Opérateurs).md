@@ -1,4 +1,3 @@
-# Administrer (Opérateurs)
 
 - [Provisionnement d'Infrastructure On-Premise](#provisionnement-dinfrastructure-on-premise)
 - [Provisionnement Cloud (GCP)](#provisionnement-cloud-gcp)
@@ -98,8 +97,8 @@ Le workflow complet pour intégrer un serveur physique au cluster :
 3. **Découverte automatique** : Au démarrage, le noeud Talos contacte l'Event Sink configuré. Le backend extrait l'IP, se connecte au noeud en mode insécure pour récupérer le status et l'adresse MAC, puis crée l'enregistrement en base avec status `pending`. Un événement WebSocket `NewPendingNodeDetected` est broadcasté.
 
 4. **Affichage dans le dashboard** : Le frontend écoute les événements WebSocket et rafraîchit automatiquement la liste. Le nouveau noeud apparaît dans la table avec son IP et MAC. Pour chaque noeud découvert, le frontend appelle `GET /api/nodes/:id/disks` qui interroge le noeud via l'API Talos pour récupérer la liste des disques disponibles (`/dev/sda`, `/dev/nvme0n1`, etc.).
-
-    [todo : Screenshot de la table des noeuds découverts sur le frontend]
+    
+    <img width="1894" height="325" alt="image" src="https://github.com/user-attachments/assets/cfcc9218-84f0-44f8-9274-a75c3285150f" />
 
 5. **Sélection des paramètres** : L'utilisateur configure chaque noeud dans la table :
    - **Role** : `control-plane` ou `worker` via dropdown
